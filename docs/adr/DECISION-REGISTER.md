@@ -4,7 +4,13 @@ Operational follow-up is maintained in [Open project threads](../OPEN-THREADS.md
 
 ## Accepted decisions
 
-The accepted durable decisions are recorded by ADR-0001 through ADR-0019. They cover project governance, evidence authority, chat-history policy, repository boundaries, provenance, modularization, operational ownership, database safety, PlayerBot population constraints, persistent roster semantics, the external LLM bridge, personalities, donation progress, professions, riding, current runbook-evidence retention, and external Windows build inputs.
+The accepted durable decisions are recorded by ADR-0001 through ADR-0019, ADR-0028 and
+ADR-0030. They cover project governance, evidence authority, chat-history policy,
+repository boundaries, provenance, modularization, operational ownership, database
+safety, PlayerBot population constraints, persistent roster semantics, the external LLM
+bridge, personalities, donation progress, professions, riding, current runbook-evidence
+retention, external Windows build inputs, the Linux/Docker platform and the narrowly
+bounded local MariaDB loopback transport profile.
 
 ## Implemented but not automatically deployable
 
@@ -19,6 +25,8 @@ The accepted durable decisions are recorded by ADR-0001 through ADR-0019. They c
 - The 28-path persistent-roster integration passed unit tests, two real disposable-database adapter runs, and a clean Windows Release build. Source commit `3c2b931…` is integrated on local `main` without deployment.
 - Relevant sanitized text-only runbooks remain in this repository for the upcoming restructuring; a separate evidence repository is deferred.
 - Binary Windows resource and library inputs remain external, pinned prerequisites under ADR-0019.
+- The legacy local MariaDB endpoint has an explicit loopback-plaintext client profile
+  under ADR-0030. It changes no server setting and grants no query or process authority.
 
 ## Explicitly open or separately gated
 
