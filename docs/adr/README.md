@@ -41,6 +41,7 @@ Chat text is provenance, not runtime truth. When evidence conflicts, use the pre
 | [0027](ADR-0027-database-platform.md) | MariaDB 11.8 as the single database platform | Proposed | WS-20 / WS-30 |
 | [0028](ADR-0028-platform-and-ci-strategy.md) | Linux and Docker deploy; Windows compile-only | Accepted | WS-40 / WS-50 |
 | [0029](ADR-0029-work-tracking.md) | Issues generated from manifests in Git | Proposed | WS-00 / WS-80 |
+| [0038](ADR-0038-configuration-as-code-and-provenance.md) | Version shared server configuration and deploy it with provenance | Accepted | WS-30 / WS-40 / WS-50 / WS-60 / WS-80 |
 
 ADRs 0020 to 0029 record the OT-025 restructuring. ADR-0028 is accepted because its
 Linux/Docker platform contract is both binding in `AGENTS.md` and implemented in the
@@ -48,6 +49,11 @@ landed repository structure; the other entries retain the status shown in the ta
 ADR-0020 supersedes the "keep one tree" half of ADR-0005, and ADR-0028 removes the CI
 half of ADR-0019's provisioning problem without changing that decision for local
 Windows builds.
+
+ADR-0038 was accepted separately on 2026-09-01. Its repository-only Compose
+implementation and formal OPS-009 drift closure are documented in
+[`CONFIGURATION-AS-CODE.md`](../CONFIGURATION-AS-CODE.md); deployment remains a
+separate authorization gate.
 
 ## Creating later ADRs
 

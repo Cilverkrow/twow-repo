@@ -4,7 +4,14 @@ Operational follow-up is maintained in [Open project threads](../OPEN-THREADS.md
 
 ## Accepted decisions
 
-The accepted durable decisions are recorded by ADR-0001 through ADR-0019. They cover project governance, evidence authority, chat-history policy, repository boundaries, provenance, modularization, operational ownership, database safety, PlayerBot population constraints, persistent roster semantics, the external LLM bridge, personalities, donation progress, professions, riding, current runbook-evidence retention, and external Windows build inputs.
+The accepted durable decisions are recorded by ADR-0001 through ADR-0019,
+ADR-0028, and ADR-0038. They cover project governance, evidence authority,
+chat-history policy, repository boundaries, provenance, modularization,
+operational ownership, database safety, PlayerBot population constraints,
+persistent roster semantics, the external LLM bridge, personalities, donation
+progress, professions, riding, current runbook-evidence retention, external
+Windows build inputs, the Linux/Docker deployment platform, and configuration as
+code with deployment provenance.
 
 ## Implemented but not automatically deployable
 
@@ -19,6 +26,9 @@ The accepted durable decisions are recorded by ADR-0001 through ADR-0019. They c
 - The 28-path persistent-roster integration passed unit tests, two real disposable-database adapter runs, and a clean Windows Release build. Source commit `3c2b931…` is integrated on local `main` without deployment.
 - Relevant sanitized text-only runbooks remain in this repository for the upcoming restructuring; a separate evidence repository is deferred.
 - Binary Windows resource and library inputs remain external, pinned prerequisites under ADR-0019.
+- ADR-0038 has a repository-only Compose renderer, verifier, canonical overlay
+  contract, and synthetic drift-detection test. No live configuration adoption
+  or deployment was performed.
 
 ## Explicitly open or separately gated
 
@@ -36,6 +46,7 @@ The accepted durable decisions are recorded by ADR-0001 through ADR-0019. They c
 | Historic `manual` migration hashes | Names/order can match while content provenance is absent | retain the limitation; never treat `manual` as a cryptographic file hash |
 | Roster expansion to 250/500 | Generic persistence supports it; only 50→100 has named unit and real-adapter proof | add isolated 100→250 and 250→500 persistence tests plus separate capacity measurements |
 | Later evidence repository | No split now | reconsider only after restructuring with stable IDs and link/access/retention/sync contracts |
+| ADR-0038 runtime adoption | Canonical source and verification tooling exist in Git; live state is unchanged | approve a target-specific deployment and capture its runtime evidence separately |
 
 ## Superseded or rejected approaches
 
