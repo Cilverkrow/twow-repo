@@ -140,4 +140,43 @@ endif()
 set_target_properties(persistent_active_roster_database_tests PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/adapter-bin")
 
+# OPS-007 phase A: exercise the current PlayerBot event DELETE/INSERT path
+# through Database's real four-worker async queue against an isolated MariaDB.
+# This target is deliberately covered by the existing opt-in database-test
+# switch: it must never run as part of an ordinary unit-test build.
+add_executable(ops007_event_ordering_database_tests
+  "${PB_MODULE_DIR}/t/ops007_event_ordering_database_tests.cpp")
+
+target_include_directories(ops007_event_ordering_database_tests PRIVATE
+  "${CMAKE_SOURCE_DIR}/src/shared"
+  "${CMAKE_SOURCE_DIR}/src/framework"
+  "${CMAKE_BINARY_DIR}/src/shared"
+  "${CMAKE_BINARY_DIR}"
+  ${ACE_INCLUDE_DIR}
+  ${MYSQL_INCLUDE_DIR})
+
+if(WIN32)
+  target_include_directories(ops007_event_ordering_database_tests PRIVATE
+    "${CMAKE_SOURCE_DIR}/dep/include-windows"
+    "${CMAKE_SOURCE_DIR}/dep/windows/include")
+endif()
+
+target_link_libraries(ops007_event_ordering_database_tests PRIVATE
+  shared
+  framework
+  ${ACE_LIBRARIES})
+
+if(WIN32)
+  target_link_libraries(ops007_event_ordering_database_tests PRIVATE
+    optimized ${MYSQL_LIBRARY}
+    debug ${MYSQL_DEBUG_LIBRARY}
+    ws2_32)
+else()
+  target_link_libraries(ops007_event_ordering_database_tests PRIVATE
+    ${MYSQL_LIBRARY})
+endif()
+
+set_target_properties(ops007_event_ordering_database_tests PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/adapter-bin")
+
 endif()
