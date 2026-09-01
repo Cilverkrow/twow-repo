@@ -160,6 +160,18 @@ stage_playerbots() {
     cat "$PB_SQL_DIR"/characters/*.sql | mysql_root tw_char
 }
 
+stage_playerbot_migrations() {
+    if [ "${IMPORT_PLAYERBOTS:-ON}" != "ON" ]; then
+        log "IMPORT_PLAYERBOTS is not ON; skipping PlayerBot migrations"
+        return 0
+    fi
+    [ -d "$PB_SQL_DIR/character" ] || { log "missing $PB_SQL_DIR/character"; exit 1; }
+    while IFS= read -r f; do
+        log "PlayerBot migration ($BOT_DB) $(basename "$f")"
+        mysql_root "$BOT_DB" < "$f"
+    done < <(find "$PB_SQL_DIR/character" -maxdepth 1 -name '*.sql' | LC_ALL=C sort)
+}
+
 # ------------------------------------------------------ 50 record migrations
 # Recorded so a later `Database.AutoUpdate.Enabled = 1` does not replay files
 # that stage 30 already forced in. Hash is 'manual' -- see the header. There is
@@ -210,6 +222,7 @@ stage 10-grants     stage_grants
 stage 20-world-base stage_base
 stage 30-updates    stage_updates
 stage 40-playerbots stage_playerbots
+stage 45-playerbot-migrations stage_playerbot_migrations
 stage 50-record     stage_record
 stage 60-realmlist  stage_realmlist
 
