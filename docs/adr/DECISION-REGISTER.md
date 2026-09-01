@@ -26,9 +26,9 @@ code with deployment provenance.
 - The 28-path persistent-roster integration passed unit tests, two real disposable-database adapter runs, and a clean Windows Release build. Source commit `3c2b931…` is integrated on local `main` without deployment.
 - Relevant sanitized text-only runbooks remain in this repository for the upcoming restructuring; a separate evidence repository is deferred.
 - Binary Windows resource and library inputs remain external, pinned prerequisites under ADR-0019.
-- ADR-0038 has a repository-only Compose renderer, verifier, canonical overlay
-  contract, and synthetic drift-detection test. No live configuration adoption
-  or deployment was performed.
+- ADR-0038 has a repository-only Compose renderer, verifier, complete sanitized
+  semantic-baseline matrix, unique-key contract, and synthetic drift-detection
+  test. No live configuration adoption or deployment was performed.
 
 ## Explicitly open or separately gated
 
