@@ -699,6 +699,7 @@ public:
         this->master = m;
         this->masterGuid = m ? m->GetObjectGuid() : ObjectGuid();
     }
+    void RevalidateMasterPointer();
     AiObjectContext* GetAiObjectContext() { return aiObjectContext; }
     void SetAiObjectContext(AiObjectContext* aiObjectContext) { this->aiObjectContext = aiObjectContext; }
     ChatHelper* GetChatHelper() { return &chatHelper; }
