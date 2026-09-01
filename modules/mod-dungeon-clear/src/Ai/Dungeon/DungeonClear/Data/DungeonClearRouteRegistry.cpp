@@ -6,8 +6,9 @@
 #include "DungeonClearRouteRegistry.h"
 #include "Config.h"
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
-#include <dirent.h>
+#include <system_error>
 
 #include "Ai/Dungeon/DungeonClear/Data/Events/DungeonEventTables.h"
 
@@ -26,33 +27,33 @@ static void LoadRecordedRoutesFromDisk()
         return;
 
     uint32 loaded = 0;
-    if (DIR* d = opendir(dir.c_str()))
+    std::error_code error;
+    std::filesystem::directory_iterator const end;
+    for (std::filesystem::directory_iterator entry(std::filesystem::path(dir), error);
+         !error && entry != end; entry.increment(error))
     {
-        while (dirent* e = readdir(d))
+        std::filesystem::path const routePath = entry->path();
+        std::string const name = routePath.filename().string();
+        if (name.size() < 7 || name.compare(name.size() - 6, 6, ".route") != 0)
+            continue;
+        std::ifstream in(routePath);
+        if (!in.is_open())
+            continue;
+        std::string header;
+        std::getline(in, header);
+        uint32 mapId = 0, bossEntry = 0;
+        if (std::sscanf(header.c_str(), "# map %u boss %u", &mapId, &bossEntry) != 2)
+            continue;
+        std::vector<WaypointHint> hints;
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        while (in >> x >> y >> z)
+            hints.push_back(WaypointHint{x, y, z, 0, 0, 6.0f});
+        if (hints.size() >= 3)
         {
-            std::string const name = e->d_name;
-            if (name.size() < 7 || name.compare(name.size() - 6, 6, ".route") != 0)
-                continue;
-            std::ifstream in((dir + "/" + name).c_str());
-            if (!in.is_open())
-                continue;
-            std::string header;
-            std::getline(in, header);
-            uint32 mapId = 0, bossEntry = 0;
-            if (std::sscanf(header.c_str(), "# map %u boss %u", &mapId, &bossEntry) != 2)
-                continue;
-            std::vector<WaypointHint> hints;
-            float x = 0.0f, y = 0.0f, z = 0.0f;
-            while (in >> x >> y >> z)
-                hints.push_back(WaypointHint{x, y, z, 0, 0, 6.0f});
-            if (hints.size() >= 3)
-            {
-                DungeonClearRouteRegistry::Register(mapId, DUNGEON_DIFFICULTY_NORMAL,
-                                                    bossEntry, std::move(hints));
-                ++loaded;
-            }
+            DungeonClearRouteRegistry::Register(mapId, DUNGEON_DIFFICULTY_NORMAL,
+                                                bossEntry, std::move(hints));
+            ++loaded;
         }
-        closedir(d);
     }
     if (loaded)
         LOG_INFO("playerbots.dungeonclear",

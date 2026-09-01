@@ -74,12 +74,22 @@ namespace
         return static_cast<uint64>(std::time(nullptr)) * 1000;
     }
 
+    bool ToLocalTime(std::time_t value, std::tm& output)
+    {
+#if defined(_WIN32)
+        return localtime_s(&output, &value) == 0;
+#else
+        return localtime_r(&value, &output) != nullptr;
+#endif
+    }
+
     std::string MakeRunId()
     {
         static uint32 counter = 0;
         std::time_t const now = std::time(nullptr);
         std::tm tmBuf{};
-        localtime_r(&now, &tmBuf);
+        if (!ToLocalTime(now, tmBuf))
+            return "tr-time-unavailable-" + std::to_string(++counter);
         char buf[32];
         std::strftime(buf, sizeof(buf), "tr-%Y%m%d-%H%M%S", &tmBuf);
         return std::string(buf) + "-" + std::to_string(++counter);
@@ -1490,7 +1500,7 @@ void DcTestRunJob::SweepPartyGeometry()
                     {
                         uint32 const slotKey = slot.guid.GetCounter();
                         uint32 const nowFar = getMSTime();
-                        bool far = false;
+                        bool farAway = false;
                         // A combat FLAG is not a fight. Live: three resurrected
                         // dps stood at the entrance 250yd from the party, all
                         // flagged in combat with no victim at all, so the
@@ -1507,7 +1517,7 @@ void DcTestRunJob::SweepPartyGeometry()
                             !bot->IsBeingTeleported() && tank->FindMap() == botMap &&
                             !reallyFighting && fenceDist > 120.0f)
                         {
-                            far = true;
+                            farAway = true;
                             uint32& since = _farSinceMs[slotKey];
                             if (since == 0)
                                 since = nowFar ? nowFar : 1;
@@ -1527,7 +1537,7 @@ void DcTestRunJob::SweepPartyGeometry()
                                 continue;
                             }
                         }
-                        if (!far)
+                        if (!farAway)
                             _farSinceMs[slotKey] = 0;
                     }
 

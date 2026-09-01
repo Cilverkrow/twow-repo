@@ -28,12 +28,22 @@ namespace
         return static_cast<uint64>(std::time(nullptr)) * 1000;
     }
 
+    bool ToLocalTime(std::time_t value, std::tm& output)
+    {
+#if defined(_WIN32)
+        return localtime_s(&output, &value) == 0;
+#else
+        return localtime_r(&value, &output) != nullptr;
+#endif
+    }
+
     std::string MakePlanId()
     {
         static uint32 counter = 0;
         std::time_t const now = std::time(nullptr);
         std::tm tmBuf{};
-        localtime_r(&now, &tmBuf);
+        if (!ToLocalTime(now, tmBuf))
+            return "tp-time-unavailable-" + std::to_string(++counter);
         char buf[32];
         std::strftime(buf, sizeof(buf), "tp-%Y%m%d-%H%M%S", &tmBuf);
         return std::string(buf) + "-" + std::to_string(++counter);
