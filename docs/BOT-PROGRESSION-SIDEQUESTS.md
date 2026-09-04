@@ -219,3 +219,37 @@ dependencies, default modules, saved-variable behavior, memory/load impact, and
 an enable/disable test on the Windows client. Keep third-party AddOn sources and
 archives out of the server-source repository unless a later licensing and
 provenance decision explicitly permits vendoring.
+
+## 7. Encounter and instance progression observations
+
+### Status
+
+Unverified gameplay observations reported during Windows-server play on
+2026-09-04. They are regression candidates, not confirmed defects and not
+authorization for a world-database or Core change.
+
+### Observations to reproduce
+
+| Area | Reported symptom | Initial diagnostic question |
+| --- | --- | --- |
+| Karazhan Crypts | The return/exit gate at the end does not trigger or open, leaving the dungeon without a normal exit path | Is the gameobject activation condition, instance state, trigger volume, or required boss/event state missing? |
+| Naxxramas | A gate did not open | Is this the same class of gameobject/instance-state failure, or an encounter-specific prerequisite? |
+| Naxxramas, Thaddius sequence (reported as the Tesla-coil boss) | The final boss did not activate after the two preceding constructs were killed | Were Stalagg and Feugen both credited in the same valid encounter state, and did the instance script schedule/activate Thaddius? |
+| Onyxia's Lair | A reported encounter before Onyxia was unavailable/not spawned | Identify the exact expected creature, spawn condition, map/instance, and whether this is Turtle-specific content before diagnosing it. |
+
+### Required reproduction package
+
+- Exact map/instance ID, difficulty or event variant, date/time, character/group
+  composition, and whether bots were present.
+- The gameobject entry/GUID or creature entry/GUID, coordinates, and screenshots
+  or a short video where possible.
+- Exact prerequisite sequence: bosses killed, quest/event state, wipes, resets,
+  teleports, GM commands, and any reload/restart during the run.
+- Relevant bounded server-log interval and a fresh reproduction after a clean
+  instance reset.
+- Classification per finding: data/spawn issue, gameobject condition, trigger
+  area, instance-script state, encounter script, or not reproducible.
+
+Do not generalize these reports into a global "all door triggers are broken"
+claim until at least two independently reproduced cases share an evidenced code
+or data path.
