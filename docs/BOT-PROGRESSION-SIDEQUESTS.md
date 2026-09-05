@@ -89,6 +89,12 @@ be visible alongside player progression.
 - Treat "more successful item rolls" and "every entry in a loot table drops" as
   different proposals. The latter is far more disruptive and is not implied by
   the former.
+- Keep normal world creatures unchanged. The existing `Rate.Drop.Item.*`
+  settings change quality-based drop *chance* across the world; they are not a
+  safe substitute for a boss/rare-only increase in the number of loot rolls.
+- Prefer an explicit, versioned eligible-boss/rare list and a separate
+  multiplier policy (for example, 4x dungeon/raid-boss rolls and 3x rare-mob
+  rolls) over a global rate increase.
 - Exclude or separately classify quests, keys, tokens, unique progression
   items, currency, and items whose duplication changes encounter access.
 
@@ -97,6 +103,10 @@ be visible alongside player progression.
 - Inventory the current loot pipeline and verify how chance, group loot,
   unique items, stack limits, binding, and raid distribution behave.
 - Define the exact eligible creature list and the multiplier semantics.
+- Establish whether the selected solution belongs in an audited World-DB
+  migration, a narrowly scoped Core feature, or a purpose-built configuration
+  setting. It must have an explicit disable/rollback path and must not alter
+  standard creature loot as a side effect.
 - Measure bot gearing, storage, trade, gold, and faction-PvP consequences in a
   disposable/test setting before any Windows live change.
 - Provide a forward/reverse migration or configuration rollback path.
