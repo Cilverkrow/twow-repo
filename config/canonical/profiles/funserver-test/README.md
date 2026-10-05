@@ -105,4 +105,5 @@ come only from the plan file `/opt/turtle/etc/roster-guilds.tsv`, built and moun
 in the train-9 window; bots found no random guilds (`AiPlayerbot.RandomBotFormGuild = 0`, #495).
 
 
-All one hundred and fifty-three deviations are classified in `semantic-profile.tsv`.
+
+All one hundred and sixty deviations are classified in `semantic-profile.tsv`.
