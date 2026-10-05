@@ -92,4 +92,11 @@ makes slows of player-controlled casters 40 % stronger (cap 90 %) and their root
 40 % longer. NPC spells stay unchanged. The keys need the train-9 core pin with
 its migrations and client patch 8.
 
-All one hundred and twenty-five deviations are classified in `semantic-profile.tsv`.
+Bot chat and guild charters (#485, owner decision 2026-10-02): bots no longer /say to other
+bots (`AiPlayerbot.InviteChat = 0`, `AiPlayerbot.RandomBotSayWithoutMaster = 0`, no
+`custom::say` in the non-combat strategies); guild chat while a real member is online follows
+with #478. Roster bots stop buying, offering and turning in guild charters
+(`AiPlayerbot.RandomBotFormGuild = 0`) until the core roster guild founding is live.
+
+All one hundred and forty-five deviations are classified in `semantic-profile.tsv`.
+

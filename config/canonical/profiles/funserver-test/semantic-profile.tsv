@@ -140,3 +140,7 @@ mangosd	Funserver.Riding.Stages.Enabled	INTENTIONAL_CHANGE	mangosd.overlay.conf	
 mangosd	Funserver.PlayerSnare.SlowPct	INTENTIONAL_CHANGE	mangosd.overlay.conf	issue-295-owner-player-slows-x1-4
 mangosd	Funserver.PlayerSnare.MaxSlowPct	INTENTIONAL_CHANGE	mangosd.overlay.conf	issue-295-player-slow-cap-90-pinned-default
 mangosd	Funserver.PlayerSnare.RootDurationPct	INTENTIONAL_CHANGE	mangosd.overlay.conf	issue-295-owner-player-roots-40
+aiplayerbot	AiPlayerbot.InviteChat	INTENTIONAL_CHANGE	aiplayerbot.overlay.conf	issue-485-owner-no-bot-bot-chat
+aiplayerbot	AiPlayerbot.RandomBotSayWithoutMaster	INTENTIONAL_CHANGE	aiplayerbot.overlay.conf	issue-485-owner-no-bot-bot-chat
+aiplayerbot	AiPlayerbot.RandomBotNonCombatStrategies	INTENTIONAL_CHANGE	aiplayerbot.overlay.conf	issue-485-owner-no-ambient-say
+aiplayerbot	AiPlayerbot.RandomBotFormGuild	INTENTIONAL_CHANGE	aiplayerbot.overlay.conf	issue-485-guild-founding-off-until-roster-guild
