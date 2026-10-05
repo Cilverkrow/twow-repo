@@ -98,5 +98,11 @@ bots (`AiPlayerbot.InviteChat = 0`, `AiPlayerbot.RandomBotSayWithoutMaster = 0`,
 with #478. Roster bots stop buying, offering and turning in guild charters
 (`AiPlayerbot.RandomBotFormGuild = 0`) until the core roster guild founding is live.
 
-All one hundred and forty-five deviations are classified in `semantic-profile.tsv`.
 
+Roster guilds (train 9, #485, core#281/#309): guilds of 45 bots, 7 tanks / 10 healers / 28
+damage, at least one healer class each, tank classes and rare class/race pairs spread. Members
+come only from the plan file `/opt/turtle/etc/roster-guilds.tsv`, built and mounted read-only
+in the train-9 window; bots found no random guilds (`AiPlayerbot.RandomBotFormGuild = 0`, #495).
+
+
+All one hundred and fifty-three deviations are classified in `semantic-profile.tsv`.
