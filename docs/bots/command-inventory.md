@@ -74,15 +74,15 @@ supplemented by hand for the player-relevant commands. Where the owner has alrea
 - The BotMenu exposes the subset in its 11 categories: Kampf, Formation, Rolle, Gruppe, Quests, Händler & NPC, Beute, Berufe, Inventar, Tod, Info.
 - `summon` is in the menu.
 
-**Hidden in the menu** (typing them still goes through the server checks in section 2): `destroy`, `drop`, `sendmail`, `ah`, `ah bid`, `castnc`, `guild promote/demote/remove/leader`, `set value`, `debug`, `cheat`, `glyph`.
-- `cast` is offered only as an input field.
-- `reset strats` is only in Info, with a warning label.
+**Hidden in the menu** (typing them still goes through the server checks in section 2): `destroy`, `drop`, `sendmail`, `ah`, `ah bid`, `cast`, `castnc`, `guild promote/demote/remove/leader`, `reset strats/ai`, `set value`, `debug`, `cheat`, `glyph`.
+- BotMenu 1.9 on main exposes none of them.
+- The 27.09. OB-15 recommendation is still open with the owner: `cast` as an input field, `reset strats` in Info with a warning label. It is not in the menu.
 
 **Group-scope commands** (`/p`, `/raid`, with the chat filters) reach only bots in the issuer's group or raid. There is no client-side whisper burst.
 
 **Roster-control commands** (`summon`, `leave`, `train`) are master-only (or GM), with the safety checks in section 2.
 - `leave` on a stuck self-led one-member group disbands it (#301, `[RosterGroup] state=singleton_disband`).
-- Default changes of the switches above need the owner's direct OK.
+- Default changes of `AiPlayerbot.StrangerReply.Enable`, `AiPlayerbot.FollowTaxi.Enable` and `AiPlayerbot.RosterList.Enabled` need the owner's direct OK.
 
 ## 3. Player commands in detail (NPC, trade, quests, items)
 
