@@ -70,3 +70,6 @@ id,copy_from,class_mask,note
 61218,47312,copy,#367 P-1 trainer spell Shadow Dance rank 1
 61219,47312,copy,#367 P-1 trainer spell Shadow Dance rank 2
 61220,47312,copy,#367 P-1 trainer spell Shadow Dance rank 3
+61230,25780,0,"#654 V5 rogue tank stance Shadow Dance (core#802), stance"
+61231,23547,0,"#654 V5 Shadow Dance energy helper after parry (core#802)"
+61232,23547,0,"#654 V5 Shadow Dance energy helper after dodge (core#802)"
