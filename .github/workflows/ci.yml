@@ -641,6 +641,14 @@ jobs:
           shellcheck --severity=warning ops/testrun/tickmed.sh test/contract/testrun-tools.contract.sh
           bash test/contract/testrun-tools.contract.sh
 
+      # ops/telemetry (twow-repo#640 TELE-01 Stage A): per-hour ADR-0031 metric table of one run from its own files
+      # (server log, perf log, roster, OB-40 DB dumps). Fixtures only, mawk and gawk.
+      - name: telemetry hourly table contract
+        if: always()
+        run: |
+          shellcheck --severity=warning ops/telemetry/tele-hourly.sh test/contract/tele-hourly.contract.sh
+          bash test/contract/tele-hourly.contract.sh
+
       # ops/build/local-maintrain-image.sh (owner decision 13, #486) is only run
       # by hand in a main-train window. Its guards and command line are checked
       # here against a fake docker and a throw-away repository, so the script
