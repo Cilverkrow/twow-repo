@@ -1,10 +1,15 @@
 # Bot commands: what do the roster bots really accept?
 
-Status: 2026-09-27 · Code state `twow-core@e50b6481` (playerbots module) · Owner chat: OB-15 · Issues: twow-repo#290, #292, #354, #389
+Status: 2026-12-05 (binding) · Code state `twow-core@1fa81ec4` (playerbots module; full table in section 6 from `e50b6481`) · Owner chat: OB-15 · Issues: twow-repo#290, #292, #301, #354, #389, #778, #779
 
-This document is the source for extending the BotMenu addon (`twow-core/modules/mod-playerbots/addon/BotMenu-1.12`).
+This document is the source for extending the BotMenu addon (`twow-core/modules/mod-playerbots/addon/BotMenu-1.12`, version 1.9 on main).
 It is **generated from the code** (registries of the chat triggers, the chat command strategy and the action classes) and
 supplemented by hand for the player-relevant commands. Where the owner has already verified a command live, it says so.
+
+**Binding rule (#290):** this inventory is the reference for which commands players may use.
+- A PR that adds, removes or changes the permission of a player-facing bot command updates this file in the same PR.
+- A command that appears in the BotMenu must be in the safe set (section 2a).
+- Server-side checks stay authoritative. The menu showing a command never grants a right.
 
 ## 1. How a command reaches the bot
 
@@ -49,6 +54,35 @@ supplemented by hand for the player-relevant commands. Where the owner has alrea
   - leave comes only from the master, the group leader or a GM; any player may resolve a stuck one-person group (#301).
 - **`.bot …` / `.rndbot …`:** the admin subcommands (gear/init/levelup/random/train/consumables/pet/delete/debug/…) are **GM only** (#354). A normal player may only use `.bot add/login/remove` for their own account and `.bot summon` for their own bots.
 - Chat `cheat` is GM only; chat `debug …` only after the full permission check (#354).
+- **Whisper from a non-master (#778, `AiPlayerbot.StrangerReply.Enable`, default 0):**
+  - When the switch is on, a persistent roster bot answers a whispered **chat command** from someone who is not its master once per player and window (`StrangerReply.Seconds`, 60, range 10..3600).
+  - Replies: `I'm not in your group.` / `I only take orders from my master.` (same group).
+  - Plain chat gets no reply, and the command is never executed. Who may command a bot does not change.
+  - Log: `[BotCtl] cmd=<key> issuer=<guid> bot=<guid> result=deny reason=not_master`. Only the matched key is logged, never the text.
+- **Follow the master's flight (#779, `AiPlayerbot.FollowTaxi.Enable`, default 1 since core#1319/#1320 - owner OK 05.12.2026; 0 = old behaviour):**
+  - When the master takes a flight, the roster bot books the same route. This only happens if the bot is within the core's start reach (≈ 31.6 yd of the start node) and not in combat.
+  - The bot pays normal taxi gold; the node does not need to be known.
+  - Bots too far away walk or follow as before.
+  - On failure: `I can't fly with you`.
+  - Log: `[FollowTaxi] … result=ok|failed|tooFar|combat`.
+- **`.bot roster` (`AiPlayerbot.RosterList.Enabled`, default 0):** paged roster list for players, rate-limited (`MinIntervalMs` 2000, `PageSize` 50).
+
+## 2a. Safe player commands (binding)
+
+**Allowed for players** (owner 2026-09-27, #290):
+- The 114 commands marked `yes` in the "For players" column of section 6.
+- The BotMenu exposes the subset in its 11 categories: Kampf, Formation, Rolle, Gruppe, Quests, Händler & NPC, Beute, Berufe, Inventar, Tod, Info.
+- `summon` is in the menu.
+
+**Hidden in the menu** (typing them still goes through the server checks in section 2): `destroy`, `drop`, `sendmail`, `ah`, `ah bid`, `cast`, `castnc`, `guild promote/demote/remove/leader`, `reset strats/ai`, `set value`, `debug`, `cheat`, `glyph`.
+- BotMenu 1.9 on main exposes none of them.
+- The 27.09. OB-15 recommendation is still open with the owner: `cast` as an input field, `reset strats` in Info with a warning label. It is not in the menu.
+
+**Group-scope commands** (`/p`, `/raid`, with the chat filters) reach only bots in the issuer's group or raid. There is no client-side whisper burst.
+
+**Roster-control commands** (`summon`, `leave`, `train`) are master-only (or GM), with the safety checks in section 2.
+- `leave` on a stuck self-led one-member group disbands it (#301, `[RosterGroup] state=singleton_disband`).
+- Default changes of `AiPlayerbot.StrangerReply.Enable`, `AiPlayerbot.FollowTaxi.Enable` and `AiPlayerbot.RosterList.Enabled` need the owner's direct OK (FollowTaxi: given 05.12.2026, default 1).
 
 ## 3. Player commands in detail (NPC, trade, quests, items)
 
@@ -116,6 +150,15 @@ Evidence: `Y:\backup twwow\workspace-relocation-20260902\evidence\ws-10\video\�
 **Deliberately hidden:** all "caution" and "no" commands in the table: `destroy`, `drop`, `sendmail`, `ah`/`ah bid`, `cast`, guild rank changes, `reset strats/ai`, `set value`, `debug`, `cheat`, `glyph` (WotLK).
 
 ### Owner decisions
+
+Decided on 2026-09-27 (twow-repo#290). The outcome is in section 2a, and the menu shipped with BotMenu 1.2 and later.
+- 1 yes, with `@melee` added.
+- 2 yes: the buttons open the input.
+- 3 `drop` stays hidden.
+- 4 yes, 11 categories.
+- 5 order as proposed.
+
+The original questions:
 1. **Role filter menu** ("only tanks/healers/ranged …") as its own category? (Very useful in a raid, but a two-step click.)
 2. **Inventory/trade** in the menu, or leave it to typing because of item links?
 3. **`drop` (abandon quest)** stays hidden? (Risk: abandons quests by mistake.)
