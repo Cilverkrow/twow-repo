@@ -59,7 +59,7 @@ supplemented by hand for the player-relevant commands. Where the owner has alrea
   - Replies: `I'm not in your group.` / `I only take orders from my master.` (same group).
   - Plain chat gets no reply, and the command is never executed. Who may command a bot does not change.
   - Log: `[BotCtl] cmd=<key> issuer=<guid> bot=<guid> result=deny reason=not_master`. Only the matched key is logged, never the text.
-- **Follow the master's flight (#779, `AiPlayerbot.FollowTaxi.Enable`, default 0):**
+- **Follow the master's flight (#779, `AiPlayerbot.FollowTaxi.Enable`, default 1 since core#1319/#1320 - owner OK 05.12.2026; 0 = old behaviour):**
   - When the master takes a flight, the roster bot books the same route. This only happens if the bot is within the core's start reach (≈ 31.6 yd of the start node) and not in combat.
   - The bot pays normal taxi gold; the node does not need to be known.
   - Bots too far away walk or follow as before.
@@ -82,7 +82,7 @@ supplemented by hand for the player-relevant commands. Where the owner has alrea
 
 **Roster-control commands** (`summon`, `leave`, `train`) are master-only (or GM), with the safety checks in section 2.
 - `leave` on a stuck self-led one-member group disbands it (#301, `[RosterGroup] state=singleton_disband`).
-- Default changes of `AiPlayerbot.StrangerReply.Enable`, `AiPlayerbot.FollowTaxi.Enable` and `AiPlayerbot.RosterList.Enabled` need the owner's direct OK.
+- Default changes of `AiPlayerbot.StrangerReply.Enable`, `AiPlayerbot.FollowTaxi.Enable` and `AiPlayerbot.RosterList.Enabled` need the owner's direct OK (FollowTaxi: given 05.12.2026, default 1).
 
 ## 3. Player commands in detail (NPC, trade, quests, items)
 
