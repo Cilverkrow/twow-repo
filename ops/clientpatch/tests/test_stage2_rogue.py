@@ -114,8 +114,9 @@ class RogueTalentContract(unittest.TestCase):
         for t in talents().values():
             self.assertTrue(set(t["ranks"]) <= mirrored)
         # kit 61141-61147, talent line and helpers 61151-61194, poison ranks 61201-61208,
-        # recipes and trainer spells of P-1/P-2 61209-61220
-        expected = set(range(61141, 61148)) | set(range(61151, 61195)) | set(range(61201, 61221))
+        # recipes and trainer spells of P-1/P-2 61209-61220, V5 tank stance + helpers 61230-61232 (#654)
+        expected = (set(range(61141, 61148)) | set(range(61151, 61195)) | set(range(61201, 61221))
+                    | set(range(61230, 61233)))
         self.assertEqual(mirrored, expected)
 
     def test_enchantments_fire_the_mirrored_poison_procs(self):
