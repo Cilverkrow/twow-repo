@@ -33,9 +33,9 @@ def load_text(text):
 class CommittedCatalog(unittest.TestCase):
     def test_counts_and_freeze(self):
         cat = catalog.load_catalog(CAT_DIR / "quest-feasibility.toml", FACTS)
-        self.assertEqual(len(cat.quests), 96)
-        self.assertEqual(sum(q.basis == "rule" for q in cat.quests), 47)   # strict split, OB-00 2026-10-19; 2242 override (CI #621); +41752 (OB-00 2026-11-21)
-        self.assertEqual(len(cat.ids("blocklist")), 89)
+        self.assertEqual(len(cat.quests), 94)
+        self.assertEqual(sum(q.basis == "rule" for q in cat.quests), 45)   # strict split, OB-00 2026-10-19; 2242 override (CI #621); +41752 (OB-00 2026-11-21); -42045 -42055 (now feasible, v0.1 world batch, OB-20 2026-12-07)
+        self.assertEqual(len(cat.ids("blocklist")), 87)
         self.assertEqual(len(cat.ids("no_custom_starts")), 7)
         # the frozen baseline stays complete; ids beyond it carry an OB-00 approval (310 Bitter Rivals, OB-00 2026-10-25;
         # 41752 Cavernweb Extract, OB-00 2026-11-21)
