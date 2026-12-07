@@ -21,7 +21,7 @@ frozen_baseline = [
   4740, 4811, 5441, 5621, 5625, 5648, 5650, 5713, 5727, 5930, 6395, 6421,
   6523, 6543, 6621, 8290, 8295, 8368, 8372, 9263, 9264, 9265, 40003, 40084,
   40099, 40536, 40670, 40820, 40821, 41169, 41170, 41201, 41235, 41259, 41363, 41367,
-  41640, 41747, 41905, 42006, 42045, 42055, 42056, 55048, 60050, 60114, 60124, 60131,
+  41640, 41747, 41905, 42006, 42056, 55048, 60050, 60114, 60124, 60131,
   60163, 80306, 80315, 80330, 80340, 80395, 80396, 80407, 80408, 80409,
 ]
 
@@ -761,12 +761,12 @@ evidence = "blmap.psv:79; map-data.md:48"
 entry = 41752
 list = "blocklist"
 basis = "rule"
-rule = "GIVER_UNSPAWNED"
+rule = "GROUP"
 class = "impossible"
-category = "GIVER_UNSPAWNED"
+category = "GROUP_DUNGEON"
 title = "Cavernweb Extract"
-reason = "Dragonmaw Retreat (Horde L27); giver and taker 62638 Okul 0 spawns"
-evidence = "evidence/ws-30/dungeons-l35/DUNGEONS-L35-DB-ABGLEICH.md (75ab13c2), dungeon-quests-db.tsv"
+reason = "dungeon quest (Type 81, Dragonmaw Retreat): S7 does not help (QuestGroupPolicy.h IsGroupHelpQuest); giver/taker 62638 Okul spawned by core#459 (2990013), item 41834 only from 62066 in the dungeon"
+evidence = "evidence/ws-30/ob20-817-catalog-20261207/raw-817.txt; evidence/ws-30/dungeons-l35/DUNGEONS-L35-DB-ABGLEICH.md (75ab13c2)"
 approved = "OB-00 2026-11-21 (relay to OB-20: 41752 onto the block list; OB-10 OK for a small config PR)"
 
 [[quest]]
@@ -791,37 +791,15 @@ reason = "Turtle dungeon quest, ender 63182 inside Frostmane Hollow (map 822), T
 evidence = "map-data.md:45; ob50/quest-intent.tsv:12; STATUS.md:60"
 
 [[quest]]
-entry = 42045
-list = "blocklist"
-basis = "rule"
-rule = "ENDER_UNSPAWNED"
-class = "impossible"
-category = "ENDER_UNSPAWNED"
-title = "Tainted Rune"
-reason = "ender unspawned; item 42337 no loot source; live 3/0"
-evidence = "blmap.psv:21; ob50/quest-intent.tsv:4"
-
-[[quest]]
-entry = 42055
-list = "blocklist"
-basis = "rule"
-rule = "ENDER_UNSPAWNED"
-class = "impossible"
-category = "ENDER_UNSPAWNED"
-title = "In Favor of the Three Siblings"
-reason = "ender 63099 Pargan Starstrider has 0 creature rows; talk-only class quest; soak 7/0"
-evidence = "blmap.psv:19; ob50/quest-intent.tsv:3"
-
-[[quest]]
 entry = 42056
 list = "blocklist"
 basis = "rule"
-rule = "ENDER_UNSPAWNED"
+rule = "CREDIT_UNSPAWNED"
 class = "impossible"
-category = "ENDER_UNSPAWNED"
+category = "CREDIT_UNSPAWNED"
 title = "Garments of the Three Siblings"
-reason = "follow-up of 42055; giver and ender 63099 Pargan Starstrider 0 spawns, credit 63199 0 spawns; until data fix (core#459 / train 10)"
-evidence = "map-data.md:54; STATUS.md:56"
+reason = "credit 63199 Brave Greenhorn 0 spawns; giver/ender 63099 Pargan Starstrider spawned by core#459 (2990019)"
+evidence = "evidence/ws-30/ob20-817-catalog-20261207/raw-817.txt"
 
 [[quest]]
 entry = 55048
