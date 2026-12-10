@@ -691,6 +691,11 @@ jobs:
         if: always()
         run: bash ops/ci/test-core-gitlink-trust.sh
 
+      # Offline contract for ops/telemetry/tele-daily.sh (TELE-01 v1): a fixture day file, the ADR-0031 daily numbers.
+      - name: Telemetry daily script contract
+        if: always()
+        run: bash ops/ci/test-tele-daily.sh
+
       # The platform used to carry sql/ at the root: a near-duplicate of
       # core/sql that nothing kept in step, that db-init.sh read in preference
       # to the core's, and that killed a published server at world load on a
