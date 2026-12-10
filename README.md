@@ -1,261 +1,309 @@
+# TWoW – Turtle-WoW-1.18.1-Server mit organisch spielenden Bots
 
-# Tortoise-WoW
+> **Projekt eingefroren seit 09.12.2026, Projektende 24.12.2026.** Letzter Stand ist **v0.1** („Planer-Release“, Hauptzug 10).
+> Diese Datei ist der Einstieg für alle, die das Projekt verstehen oder fortsetzen wollen.
+> Die lange Fassung mit allen Listen steht in [`docs/PROJECT-STATUS-v0.1.md`](docs/PROJECT-STATUS-v0.1.md).
+>
+> Schreibweise: `twow-repo#N` = Issue/PR in diesem Repo, `twow-core#N` = Issue/PR im Core-Repo.
 
 > **Private, non-commercial hobby project.** Run privately for its owner and a few friends over a private VPN; no public server, no donations, no paid perks, and money is never taken. The repository contains only our own source, configuration templates and documentation — **no Blizzard or Turtle-WoW client files** (DBC/MPQ/models/textures) and no secrets. World of Warcraft is a trademark of Blizzard Entertainment; this project is not affiliated with Blizzard or Turtle-WoW.
+>
+> The previous English README (fork history, upstream relation, feature overview) is kept in [`docs/README-fork-overview.md`](docs/README-fork-overview.md).
 
-> **Cilverkrow private-server project repository.** This is a source-only, secret-free project view separated from the live workspace. Compiled binaries, game/client data, database state, live configuration, and credentials are intentionally excluded. Start with the [project documentation map](docs/README.md), including current open threads, known footguns, external requirements, repository boundaries, provenance, and architecture decisions.
+## Projekt in einem Absatz
 
-This is an unofficial, community driven, restoration of the 1.18.1 patch of Turtle-WoW, with some additions for solo play.  
-This project is not to be used for profit or to misrepresent itself, or anyone using it, as the original creators  
-This project targets version 1.18.1 build 7272
+TWoW ist ein privater, nichtkommerzieller Hobby-Server für **Turtle WoW 1.18.1** (Client-Build 7272) für
+einen Inhaber und ein paar Freunde. Es läuft auf einem CMaNGOS/VMaNGOS-Core mit Playerbots. Der Kern des
+Projekts sind **persistente Bots, die organisch spielen**: Sie questen, reisen, lernen und nutzen Berufe,
+rüsten sich passend aus, gehen mit dem Spieler in Dungeons und handeln. Zwei Regeln gelten dabei immer:
+Es geht **nie ein Bot verloren**, und der **World-Thread wird nie blockiert** (ADR-0024, ADR-0031).
+Gebaut wurde in zwei Repos (Plattform und Core), betrieben mit Docker auf Linux. Von August bis Dezember
+2026 entstanden rund 1 300 gemergte Core-PRs und 374 gemergte Plattform-PRs. Zum Schluss liefen live 540 Bots.
 
-## About this fork
+## Status
 
-A fork of **[Shyalya/tortoise-wow](https://github.com/Shyalya/tortoise-wow)**, which is
-itself a fork of **[Penqle/tortoise-wow](https://github.com/Penqle/tortoise-wow)** — the
-real Turtle-WoW restoration. This repository runs a small private server with **~1000
-playerbots** permanently online; everything below is what it adds on top.
-
-**Upstream is not merged in, and cannot be.** This repository's history was rewritten to
-strip binaries when it was created, so it shares no ancestry with upstream: there is no
-merge base and no merge is possible, at any path. Upstream merges happen in the sibling
-repository `twow-core`, which is a genuine fork. The full chain, the fork point and the
-merge rules are recorded once, in
-[ADR-0026](docs/adr/ADR-0026-project-lineage-and-provenance.md); this README does not
-restate them.
-
-**Playerbots are the foundation of this fork, not a side feature.** Upstream still lists
-them as planned; here they are what the server is built around, and running a persistent
-roster of them is what shapes everything else. How large that roster is is an owner
-decision gated on measured tick budget, recorded in
-[ADR-0031](docs/adr/ADR-0031-what-this-project-is-for.md), rather than a headline number
-here. Load like that reaches code paths a few dozen players never touch — stale cached
-pointers, an unsynchronised battleground queue, navmesh tiles unloaded under a running
-query. Most of the fixes below started as something that went wrong in game and was
-traced back to its cause, which is why the commit messages read like bug reports rather
-than feature notes.
-
-### Playerbots
-
-Inherited from [upstream's `playerbots-integration-gh` branch](https://github.com/Shyalya/tortoise-wow/tree/playerbots-integration-gh),
-which vendors [ike3's playerbots][20]; here they live in
-`core/modules/mod-playerbots/`, tracked in the core submodule rather than
-copied into this repository (ADR-0040). Built
-by default (`-DMODULES=static`); runtime activation is gated by `AiPlayerbot.Enabled`.
-
-Fixes made **in this fork** while running them. Upstream has since fixed some of the same
-bugs independently — `c388a7e` (the snare freeze, same `ratio=10` diagnosis), `be0706b`
-(the `m_visibleGUIDs` lock) and `9baa692` (a family of crashes including the freed-target
-read below). Rows marked **[also fixed upstream]** are not unique to this fork and are not
-worth offering as pull requests.
-
-| Area | What was wrong |
+| Punkt | Stand |
 |---|---|
-| Battlegrounds | Bots never queued, never entered, and dropped the flag on a PvP trinket. Three separate bugs, including a call to `HandleBattlefieldPortOpcode` where `HandleBattleFieldPortOpcode` was meant — different function, same name but for one letter's case |
-| Dungeon finder | Filled a waiting group with bots and held them to the role they were given; shamans no longer land on the tank slot, and a bot whose tree does not fit its role gets respecced |
-| Druids | Never learned bear form, so a tank druid stayed in caster shape. Now learned at 10/16/40, with a backfill for existing bots |
-| Healers | Heal range was 125 yards — three times what any heal can reach — so healers walked away instead of healing. The second healer in a group picked a target already at full health and did nothing at all |
-| Targeting | Stealth breaks a bot's current target again; hunters no longer try to tame shapeshifted druids |
-| Summoning | Works without a meeting stone, reports why it failed, and no longer drops the bot under the world |
-| Group loot | Bots vote instead of letting every countdown expire |
-| Talent specs | Premade specs generated for the talent rate the config actually ships — the stock vanilla links are all rejected by Turtle's reworked trees |
-| Target values **[also fixed upstream]** | Cached a raw `Unit*` for up to a second. If the creature died inside that window the next read followed a freed pointer — crash in `AttackAction::IsTargetValid`. The guid is carried alongside now and cached reads resolve through the object accessor |
-| Battleground queue | `BattleGroundQueue` declares a `recursive_mutex`, but all five acquisitions were left commented out during the ACE migration. A thousand bots queueing from parallel map threads tore the `std::map` apart. Restored |
-| Anticheat on bot sessions | `m_antiCheat` is only assigned during a network login, so bot sessions carried a null pointer for life — and seven call sites in `MovementHandler` dereference it unchecked, one of which the bot module calls directly. Every session now starts with the `NullSessionAnticheat` the core already ships |
-| Dungeon fill | A role that cannot be filled is counted as covered, but the queue count does not follow — so with no tank available the group stopped at four and could never form, the matcher wanting exactly one tank, one healer and three damage. The player waited without being told anything. The level window is asymmetric now (a bot above the waiting player still works, one below misses and dies), a tank can be taken out of a bot-only run, and an unfilled role is logged |
-| Spec selection | Warriors come out 125 fury against 35 protection where the configured weights say 50:50 — and on a bot realm the protection warriors are the tank supply. Fixed on the way: an off-by-one that gave the first path an extra slot, a talent tree called from nowhere that read a config field nothing fills, and a role switch whose result was computed and discarded. The remaining skew is logged rather than guessed at |
-| Strategy rebuilds | `Engine::Init()` discards and rebuilds every strategy's triggers, and it ran once per strategy in a list rather than once per change — 105 million trigger initialisations an hour, near 29,000 a second, inside 4.4 billion allocations. One flag was passed the wrong way round: `initMode` means "hold back", the parameter it was handed means "do it now" |
-| Custom strategies | `+custom::learned` is in the default strategy list, so every bot asked the database twice on every rebuild for action lines that ten characters out of a thousand actually have. The cache meant to prevent that is written by no code path in the tree. Results are remembered now, the empty ones included |
-| Stability | The bot logger passed finished text to `vfprintf` as a format string; any bot name containing `%` aborted the server on MSVC |
+| Projekt | **Freeze seit 09.12.2026** (keine neuen Läufe, Merges oder Builds); Projektende 24.12.2026 |
+| Letzter Release | **v0.1** = Hauptzug 10, Manifest twow-repo#586; **live seit 10.12.2026** |
+| Core-Stand v0.1 | twow-core, Tag `v0.1.0` (annotiert, 07.12.2026) auf Commit `fa4b1094` |
+| Plattform-Stand v0.1 | twow-repo, Commit `e37139e6` (das Submodul `core/` zeigt auf `fa4b1094`) |
+| Tag in twow-repo | `v0.1.0` (annotiert, 10.12.2026) auf `e37139e6`; GitHub-Release-Objekte gibt es in keinem Repo |
+| Hotfix-Linie | `release/0.1.x` in twow-core, 4 Commits über dem Tag (0.1.1-Kandidat, nicht ausgerollt) |
+| Server-Image v0.1 | in der GitHub Container Registry des Projekts, öffentlich per Digest abrufbar: `mangosd@sha256:3068191891263d8fa671a77e7d6238932b5f73352083a4bef00d3d7b6ffd2994` |
+| Live-Deploy v0.1 | **10.12.2026 live, Smoke PASS.** Start 16:50 UTC; nach einem Honor-Neustart stabil: 540 Bots online, 1 197 Ticks/min im Mittel (Grenze ≥ 900), alle 127 Kartenkacheln geladen, Konfiguration per KEYPROOF belegt. Ein erster Versuch am 09.12. scheiterte an einem Portkonflikt mit einem anderen lokalen Server. |
+| Weltdaten-Paket E1 (15 SQL-Dateien) | **Auf Live eingespielt am 10.12.2026, PASS** (Probelauf auf einer Live-Kopie mit geprüftem Rollback vorher ebenfalls PASS). |
+| Live-Abnahme nach #586 F | Nicht durchgeführt: Die 24-h-Kriterien (0 verlorene Bots, Tick < 2000 ms, Abgaben, Desyncs, Startgebiet) wurden wegen des Projektendes nicht mehr ausgewertet. Belegt ist nur der Smoke. |
+| Live-Daten | Live-Charaktere und Backups sind **privat archiviert** (DB-Dump vor und nach E1, Server-Image, Konfiguration ohne Secrets), nicht öffentlich |
+| Nightly-Build | rot seit 07.11.2026: Boost 1.90 liefert keine `boost_system`-Config mehr (twow-repo#816) |
+| Tracker (09.12.) | twow-repo: 223 offene Issues (p0: 2, p1: 30, p2: 66), 16 offene PRs. twow-core: 11 offene Issues, 24 offene PRs. |
 
-### Server features
+Wichtig für Nachfolger: Auf `main` von **twow-core** liegt nach dem Tag schon Vorarbeit für v0.2
+(Gildenmodell V2, Battleground-Füllung; alles mit Schalter 0). `main` von **twow-repo** war beim Freeze
+identisch mit `e37139e6`. Als Anker deshalb immer den Commit nennen, nicht „main“.
 
-All off by default. Core features are in `mangosd.conf`; module features are in
-their respective module documents:
+## Ziel und Vision
 
-| Feature | Config keys | Also required |
-|---|---|---|
-| Zone-restricted world buffs on a timer | `AutoWorldBuff.*` | – |
-| Hourly donation points | `AutoDonationPoints.*` in `modules/mod-donation/conf/mod_donation.conf.dist` | module-owned login schema: `modules/mod-donation/data/sql/auth/donation_point_progress.sql` |
-| Leech | `Leech.*` in `modules/mod-leech/conf/mod_leech.conf.dist` | – |
-| Beginners guild for new characters | `BeginnersGuilds`, `BeginnersGuildHorde/Alliance` | the guilds must exist; the shipped ids are placeholders |
-| Guild bank in every capital | `GuildBank.NpcEntriesAlliance/Horde` | nothing — the gossip trigger ships as a migration |
-| Dungeon finder fills with bots | `LFT.BotFill.Enable`, `.DelaySeconds`, `.LevelRangeBelow/Above`, `.SeedRuns`, `.SeedDungeons`, `.SeedTeleport` | – |
-| Solo dungeon resurrection, leech limits | `SoloDungeonRepopAlive.Enable`, `Leech.*` | – |
-| Keep navmesh tiles loaded | `MMapTileUnload` | off by default; `removeTile` zeroes `tile->polys` and Detour reads it unvalidated, so a surviving polyRef resolves to `nullptr + index` |
+Das Zielbild steht in **ADR-0031**. Es hat den Status „Proposed“, wurde aber durchgehend als Maßstab
+verwendet. Die Prioritätsfrage bei jeder Entscheidung lautete: Bringt es uns diesem Ziel messbar näher?
 
-Playerbot keys live in `core/modules/mod-playerbots/src/playerbot/aiplayerbot.conf.dist.in`, the
-rest in `core/src/mangosd/mangosd.conf.dist.in`. A config generated from an older checkout
-will not contain them — regenerate it or copy the blocks across.
+- **Kernschleife:** organisches, selbst erarbeitetes Vorankommen. Bots questen, reisen, nutzen Berufe,
+  stellen eigene Ausrüstung her, gehen mit dem Spieler in Dungeons und Raids, im Idealfall in seiner Gilde.
+- **Funserver-Regeln:** feste Loot-Einheiten, verlässliche Rares, Bots spielen zuerst allein kompetent,
+  Berufe sind Teil des Fortschritts.
+- **Langfristiger Wunsch** (dritte Priorität): Bots antworten im Chat aus ihrem eigenen Charakterbogen.
 
-### Class, spell and item fixes
+**Messgrößen (ADR-0031, Entscheidungen D1–D4):**
 
-| | |
+| Messgröße | Grenze |
 |---|---|
-| Flurry | Never spent its charges above rank 1 |
-| Shield Specialization | Granted one rage on every rank, because all five ranks trigger the same fixed-amount spell |
-| Sweeping Strikes | Moved fully to a spell script, multiproc fixed |
-| Embrace of the Viper | Both set bonuses were dead. The five-piece heal had neither condition nor cooldown; the six-piece did nothing at all and now applies a poison |
-| Wild Regeneration | Checked health before the hit landed instead of after, so it refused exactly the hit it was meant to catch |
-| Alterac items | Four effects that existed only as developer notes, now implemented |
-| Disenchanting | Restored the disenchant ids this database had lost, plus 3450 items that never had one |
-| Mage talents | A wide pass over 21 talents and spells — Ignite, Combustion, Amplify/Dampen Magic, Improved Blizzard, Arcane Meditation, Master of Elements, Magic Absorption, Arctic Reach, Hot Streak, Icicles and more. Taken from [faemwow/tortoise-wow](https://github.com/faemwow/tortoise-wow) |
-| Mana gain modifiers | `SPELL_AURA_MOD_MANA_GAIN_PERCENT` was never applied when a spell restored mana, so the modifier did nothing for any class. Now applied to both the amount and the threat it generates |
-| Damage on creatures | `Unit::DealDamage` branched on `!IsPlayer() && addThreat`, so a creature taking damage that carries no threat fell into the player-only half and was cast to `Player*` — durability loss on a creature, and an uncaught exception |
-| Shatter | Read its crit bonus from five hardcoded per-rank values instead of the spell modifier |
-| Healing Touch | `OnFinish` followed `mod->ownerAura`, a raw pointer captured when the modifier was applied. An aura expiring mid-cast left it dangling; `SpellModifier::spellId` carries the same id and is used instead |
-| Guild bank | Money column was signed and parsing unchecked — deposits could overflow into a negative balance |
+| Verlorene Bots | **0** (harte Grenze, Invariante 1) |
+| Tick-Budget (D1) | max ≤ 3000 ms; Ziel p99 ≤ 1000 ms pro Tag |
+| Leveln (D2) | Median-Level des Rosters steigt täglich; kein Bot ≥ 24 h online ohne XP |
+| Schleifen (D3) | keine (≥ 10 Tode/h am selben Ort durch denselben Gegner, oder ≥ 5× „kein Ziel“ je Bot und Tag) |
+| Quest-Abgaben | steigend, pro Tag und pro Bot-Stunde (gezählt aus der DB, nicht aus Bot-Logs) |
+| Berufsskill | Anteil der Bots mit Beruf und Skill > 1 steigt |
+| Ausrüstungs-Upgrades | werden berichtet; keine Ausrüstungs-Schleifen |
+| Evidenz (D4) | tägliche CSV plus DB-Snapshot; ein fehlender Tag lässt das Urteil OPEN |
 
-### Content and data
+Für die Live-Abnahme von v0.1 galt zusätzlich: max. Tick < 2000 ms, Abgaben je Bot-Stunde nicht niedriger,
+0 Transport-Desyncs und 0 Startgebiet-Hänger über 24 h.
 
-Ship as migrations, so a fresh setup gets them automatically:
+**Invarianten (ADR-0024):** (1) Bots sind persistent und gehen nie verloren. (2) Upstream-Schemas werden
+nur gelesen. (3) Migrationen gehen nur vorwärts, sind wiederholbar und tragen echte Inhalts-Hashes.
+(4) Der Core läuft auch mit allen Features aus. (5) Keine Secrets, Binärdateien oder Clientdaten in Git.
+(6) Im Zweifel geschlossen (fail closed).
 
-- Graveyard coverage for The Barrens, Arathi, and the dungeon sub-zones Turtle splits up.
-  Without it, releasing near the Crossroads guards puts the ghost on its own corpse, where
-  it dies again immediately
-- Eighteen trainers nobody could talk to, Survival's missing artisan rank, guard directions
-  to the Survival trainer, and a trainer for Alah'Thalas
-- The Syndicate quartermaster, which stocked one item out of thirteen
-- Hellador Swiftluck, who pointed at equipment that does not exist
-- The guild bank gossip trigger, and the PvP trinket no longer dropping the flag
+## Was erreicht wurde
 
-Two are deliberately manual, in `core/sql/tools/`, because both depend on per-server data:
+Kurzfassung nach Bereichen. „Gemergt“ heißt nicht automatisch „live wirksam“: Fast jeder Fix kam mit
+einem Schalter auf 0 und wurde erst nach einer Abnahme auf 1 gestellt. Rund 208 Core-PRs sind solche
+Default-0-Schalter, rund 32 wurden nach Abnahme auf 1 gestellt. Die vollständige Liste, getrennt nach
+„live“, „aktiv ab v0.1“ und „Schalter aus“, steht in `docs/PROJECT-STATUS-v0.1.md`.
 
-- `graveyards_turtle_dungeons.sql` — the five Turtle-built dungeons with no graveyard on
-  their map. Run `core/tools/dbc/add_worldsafelocs.py` first; it references WorldSafeLocs ids a
-  stock DBC does not have, which stops at 174
-- `playerbot_bypass_crossroads.sql` — routes bots around a guard 21 yards from a travel
-  node. Rewrites travel graph links by id, so check your own node ids first
+- **Bots und Roster:** festes, geordnetes GUID-Roster ohne automatischen Ersatz (ADR-0010/0011). Ausbau
+  136 → 154 → 180 Bots live (je Fraktion 10 Tanks, 20 Heiler und 60 Schaden), zuletzt 540 Bots live
+  (v0.1, 10.12.2026: 540 online).
+  **Über die ganze Laufzeit ging kein Bot verloren.** Jeder Roster-Reset war reproduzierbar.
+- **Wegfindung und Reisen:** Insel- und Transport-Wächter, Level-Wächter, Schiffsrouten, korrekte
+  Flugrouten, Goblin-Flugmaschine, behobene vmap-ID-Kollisionen. Ab v0.1 (Standard 1, wirksam mit dem
+  Deploy): Bots fallen nach einem Mapwechsel nicht mehr vom Schiff (MODELFIX, A/B: 0 von 101 gegen 10 von
+  105 Abstürzen) und fliegen mit dem Spieler mit (FollowTaxi).
+- **Questen:** Bots verlassen das Startgebiet. Es gibt Rettungs-Fixes für Starttäler und Questgeber.
+  Veraltete Questziele werden gefiltert, Quests, die nur per Handwerk lösbar sind, übersprungen.
+- **Planer (ADR-0041, Schritt A3):** Der neue Planer mit Supervisor und Arbiter ist gebaut. Sein Kern
+  läuft über das Live-Profil; Kostenbremse und FixCohort kommen mit v0.1.
+- **Kampf, Klassen, Talente:** viele Rotations-Fixes (unbekannte und nie mögliche Zauber, unerreichbare
+  Ziele, Rast und Flucht), Premade-Talentpfade, Tank-Kits erst ab dem passenden Level.
+- **Tod und Wiederbelebung:** keine gestrandeten Geister mehr, Wiederbelebung beim Geisterheiler mit voller
+  Gesundheit, erneute Beschwörungsanfrage.
+- **Berufe und Verbrauchsgüter:** Training ab Level 1, Tränke und Verbrauchsgüter richtig erkannt,
+  Händlerkäufe. Zuteilung beim Start (GrantOnInit) ist gebaut, steht live aber bewusst auf 0.
+- **Ausrüstung und Loot:** Wertetabelle v2 mit den Gewichten des Inhabers, bedarfsgerechter Raid-Loot
+  (Tabelle v5), optionale Funserver-Loot-Regel.
+- **Bot-Befehle und Addon:** nummerierte Gossip-Optionen, sichere Bot-Befehle für normale Spieler mit
+  serverseitiger Rechteprüfung, Quest-Teilen mit Bots, vollständig gespeicherte Gruppen, BotMenu 1.9.
+- **Stabilität und Threads:** viele Abstürze und Use-after-free-Fehler behoben. Thread-sicherer
+  Teleport-Ack. Gruppen-Schreibvorgänge laufen über eine Op-Queue (Drain p99 ≤ 467 µs). Die Reihenfolge
+  der Bot-Manager im Tick ist festgeschrieben. Regionen-Split der Kontinente.
+- **Welt und Regeln:** Scarlet Citadel spielbar, Grim-Batol-Portal, Frostmane Hollow, Feiertags-Events aus
+  (Jahrmarkt bleibt), Reiten in 4 Stufen gemergt, Zwerg-Schamane und Untoter Paladin als Bots.
+- **Plattform und CI:** Trennung in zwei Repos, CTest, Linux-Compose-Laufzeit, Build einmal in der CI und
+  danach nur befördern (Promote), schnelle Hotfix-Builds, Konfiguration als Code mit Provenienz-Test,
+  Tick-Statistik.
+- **Daten:** Migrationen mit Inhalts-Hashes statt „manual“, db-init-Fehler behoben, Client und Server auf
+  einem Stand (Client-Patch v3), Werkzeuge für Pre- und Postdumps.
 
-### Not ours
+## Wo es noch hakt
 
-`core/modules/mod-dungeon-clear` was **written by shyalya**, not by this project — commits
-`1792e0cf`, `f65898ec` and `0638fe21` (August 2026). It arrived with the fork and is
-listed here so it is not mistaken for work done in this repository.
+Die wichtigsten offenen Probleme. Priorität und nächster Schritt je Issue stehen in der Langfassung.
 
-### Build and documentation
+1. **Live-Abnahme v0.1 fehlt:** v0.1 ist seit 10.12.2026 live (Smoke PASS, E1 PASS, Tag `v0.1.0` in
+   beiden Repos). Die 24-h-Abnahme nach #586 F wurde nicht mehr ausgewertet; #586 bleibt deshalb offen.
+2. **Nightly rot** (twow-repo#816, Boost 1.90) und **kein vollständiger Restore-Nachweis** für die
+   Bot-Daten (twow-repo#38).
+3. **Nie gemessen:** Die **7-Tage-Langzeitmessung** nach ADR-0031 wurde nie abgeschlossen, weil das
+   Fenster bei jedem Roster-Schritt neu begann. Damit fehlt der zentrale Nachweis für das Projektziel.
+4. **Quest-Stillstand ab Level 10** (twow-repo#601, #329, #581, #783, #786): Bots bleiben an Sperren hängen,
+   nicht an fehlenden Quests. Teilweise behoben, die Messung (QFEAS-C) wurde nicht fertig.
+5. **Dungeons mit reinen Bot-Gruppen funktionieren noch nicht belegt** (twow-repo#751, #752, #688):
+   Die meisten Läufe scheitern an der Wiederbelebung. Fix A ist gemergt (Schalter 0), Fix B nur entworfen.
+6. **Thread-Sicherheit** (twow-repo#560, #595, #600, #674, #698, #707, #710) und **Tick-Spitzen**
+   (twow-repo#807: 989–1616 ms im Zellen-Update, Risiko für das Ziel max. < 2000 ms).
+7. **Tod und Flucht:** 89–100 % der Fluchten enden tödlich, 25–37 % der Tode fallen in die ersten 60 s
+   nach der Ankunft (twow-repo#607, #653, #277).
+8. **Berufe:** Bots erreichen den Trainer zu selten. Kürschnern und Angeln funktionieren nicht
+   (twow-repo#333, #471, #472).
+9. **Schalter-Schuld:** rund 200 gemergte Schalter stehen auf 0, 138 Flip-Kandidaten sind in
+   twow-repo#759 aufgelistet.
+10. **Test-PC 2 instabil:** wiederholte Hardware-Fehler (Machine Check) auf einem CPU-Kern
+    (twow-repo#775). Die Reset-Automatik dort ist gebaut, aber nicht abgenommen (twow-repo#671).
 
-- Release builds on MSVC ship debug symbols, so a crash dump is readable
-- `INSTALL-LINUX.md` and `INSTALL-WINDOWS.md` are start-to-finish walkthroughs, including
-  the OpenSSL 3 legacy provider, the database procedure that actually works, and reading a
-  crash dump
-- The **world database is in the pinned core submodule** — `core/sql/base` holds 186 files, 131 MB, plus
-  the migrations under `core/sql/database_updates`. Only client data (maps, DBC, vmaps, mmaps)
-  has to be extracted from a game client, with the tools under `core/tools/`
+## Was die nächsten Ziele waren
 
-Several of the fixes below are also kept as standalone patches, each one
-self-contained, so they can be lifted onto any compatible tree without taking
-the rest of this fork with them. Ask if you want one.
+- **v0.2** (twow-repo#813, nicht freigegeben): neue Rasse/Klasse-Paare für Bots und Spieler,
+  Gildenmodell V2 (Bots in Gilden, Dungeon-Füllung nach Gilde), KI-Chat (Flüstern und Gruppe, Modell
+  Haiku), Battleground-Füllung und Schurke als Tank (braucht ein Client-Update). Vorbereitete PRs mit
+  HOLD: twow-core#1368, #1357, #1349, #802, #1124 und twow-repo#814.
+- **Roadmap** (twow-repo#338): Release-Züge bis zu organischen Bots von Level 1 bis 60, danach Raids.
+- **Skalierung:** über 180 Bots erst nach einer bestandenen 7-Tage-Messung; geplant war Welle 2 bis
+  360 Bots. Weitere Pläne reichten bis 800 (twow-repo#518) und 1 200 (twow-repo#541).
+- **Architektur:** Umsetzung von ADR-0041 zu Ende führen (Supervisor, Aktivitäts-Planer, Questbuch,
+  Route, Kampfregel, Rettungsleiter, Gruppen/Dungeon). Jedes Modul ersetzt den Altpfad hinter einem eigenen
+  Schalter.
 
-Work from other forks is pulled in where it fits and credited in the commit —
-the mage pass comes from [faemwow/tortoise-wow](https://github.com/faemwow/tortoise-wow),
-whose repository is also worth a look if you would rather run this in Docker or
-build it with Nix.
+**Empfohlene Reihenfolge bei einer Wiederaufnahme:**
 
-> **Note on the client:** the core must be built with `-DALLOW_TURTLE_ADDONS=ON`, otherwise
-> the client crashes with "interface corrupt" on entering the world.
+1. Nightly grün machen (twow-repo#816).
+2. Tag `v0.1.0` in twow-repo nachziehen und GitHub-Releases anlegen.
+3. Backup und Restore nachweisen (twow-repo#38).
+4. Eine ununterbrochene 7-Tage-Messung mit 180 Bots fahren.
+5. Erst danach weitere Schalter umlegen und mit v0.2 beginnen.
 
-Everything below is upstream's own documentation and applies to this fork as well.
-## Client Version
+## Repos und Aufbau
 
-The client version targetted is patch 1.18.1, build 7272  
-Any client that does not match this version or build will likely have a myriad of issues
+| Repo | Inhalt |
+|---|---|
+| **twow-repo** (dieses Repo) | Plattform: Submodul-Pin `core/` auf twow-core, eigene Module (`mod-bot-brain`, `mod-donation`, `mod-leech`, `mod-solo-dungeon`, `mod-worldbuff`), Dienste `bot-brain` (Go, externer Planer) und `llm-bridge`, `deploy/` (Docker, Compose, Helm), `config/` (Konfiguration als Code), `test/`, `ops/`, `docs/` (u. a. ADRs) und `runbooks/` (eingefrorene Evidenz) |
+| **twow-core** | Fork des Upstream-Playerbots-Cores (CMaNGOS-Zero/VMaNGOS-Linie). Welt-Server `mangosd`, Anmelde-Server `realmd`, Weltdaten und -Migrationen, Module `mod-playerbots` (die Bots, inklusive BotMenu-Addon 1.9) und `mod-dungeon-clear`. Trägt den Tag `v0.1.0` und die Hotfix-Linie `release/0.1.x`. |
+| **twow-client-addons** | Quellen des Client-Addons BotMenu mit Tags `BotMenu-v1.6` und `BotMenu-v1.8` sowie einer Hash-Prüfung in der CI |
+| **InstanceJournal** | Client-Addon, im Projekt-Client installiert |
+| **MissingCrafts** | weiteres öffentliches Repo des Projekts (in diesem Abschlussstand nicht ausgewertet) |
 
-## Additions
-Additions will be added as the core code reaches feature completion
+**Architektur in Kürze:**
 
-#### Current Additions
+- **Laufzeit:** `mangosd`, `realmd` und MariaDB 11.8 (ADR-0027) in Docker auf Linux/amd64 mit der
+  Debian-trixie-Toolchain (ADR-0028). Windows/MSVC dient nur zur Diagnose.
+- **Images:** werden einmal in der CI gebaut und dann nur befördert, nicht neu gebaut (ADR-0023).
+- **Datenbanken:** Die Upstream-Schemas `tw_world`, `tw_char`, `tw_logon` und `tw_logs` behandelt das
+  Projekt als nur lesbar. Eigene Daten liegen in eigenen Schemas (z. B. `cv_bots`).
+- **Bots:** Ausführer ist die In-Process-Playerbot-Engine. Ziel ist ADR-0041: Module nach dem
+  Strangler-Prinzip, jedes hinter eigenem Schalter (Standard 0), A/B-getestet mit einem Hebel pro Lauf.
+- **Externes BotBrain:** (ADR-0039, Go-Dienst) plant seit 22.11.2026 keine Reisen mehr (twow-repo#754),
+  in Test und Live ist es aus. Ersatz ist der Planer im Core.
+- **Konfiguration:** als Code mit Provenienz (ADR-0038). Laufzeit-`.conf`-Dateien werden gerendert und
+  nie von Hand bearbeitet.
+- **Release-Muster:** Hauptzüge (z. B. 9, 10 = v0.1) tragen DB- und Client-Änderungen. Dazwischen kommen
+  Hotfix-Züge ohne DB-Änderung über einen Release-Branch in twow-core (`release/<zug>.x`). Änderungen
+  kommen meist als PR-Paar (Release-Branch + `main`).
 
-- **Autoscale** - Rudimentary toggleable dungeon/raid auto scaling system, found in mangosd.conf
-- **Leech** - Basic toggleable leech system designed for solo play, found in mangosd.conf
-- **Additional Talent Points** - Mostly used for testing, found in tw_char.characters
-- **[Playerbots][20]** *(inherited from [upstream](https://github.com/Shyalya/tortoise-wow/tree/playerbots-integration-gh), not authored here)* - Not an experiment: ~1000 of them run permanently and this fork is built around them. Penqle still lists this as planned; upstream and this fork both run it.
+## Weitermachen: Schnellstart
 
-#### Planned Additions
+Das Repo allein ist **kein lauffähiger Server**. Es fehlen bewusst Clientdaten, Secrets und Live-Daten.
+Diese Schritte führen zu einem eigenen Server auf dem Stand v0.1.
 
-- **[Eluna][19]** - The WoW lua engine
+**1. Quellen holen**
 
-## Operating Systems
+```sh
+git clone --recurse-submodules <url-von-twow-repo>
+git -C twow-repo checkout e37139e6        # Plattform-Stand v0.1
+git -C twow-repo submodule update --init  # core/ = twow-core fa4b1094 (Tag v0.1.0)
+```
 
-* **[Windows][15]**, 32 bit and 64 bit. Windows Server 2008 (or newer) or Windows 8 (or newer) is recommended.
-* **Linux**, 32 bit and 64 bit. [Ubuntu 22.04 LTS][14] is recommended. Other distributions with similar package versions will work, too.
-Of course, newer versions should work, too. In the case of Windows, matching
-server versions will work, too.
+Für Hotfixes: twow-core `release/0.1.x`. Für Weiterentwicklung: `main` beider Repos.
 
-## Dependencies
+**2. Bauen (maßgeblich: Linux/amd64, Debian trixie)**
 
-* **[Git][1] / [Github for Windows][2]**: This version control software allows you to get the source files in the first place.
-* **[MySQL][3]** / **[MariaDB][4]**: These databases are used to store content and user data.
-* **[ACE][5]**: aka Adaptive Communication Environment, provides us with a solid cross-platform framework for abstracting operating system specific details.
-* **[Recast][21]**: In order to create navigation data from the client's map files, Recast is used to do the dirty work. It provides functions for rendering, pathing, etc.
-* **[G3D][6]**: This engine provides the basic framework for handling 3D data and is used to handle basic map data.
-* **[Stormlib][7]**: Provides an abstraction layer for reading from the client's data files.
-* **[Zlib][8]/[Zlib for Windows][9]** provides compression algorithms used in both MPQ archive handling and the client/server protocol.
-* **[Bzip2][10]/[Bzip2 for Windows][11]** provides compression algorithms used in MPQ archives.
-* **[OpenSSL][12]/[OpenSSL for Windows][13]** provides encryption algorithms used when authenticating clients.
+- Der verbindliche Build ist in `.github/workflows/ci.yml`, `deploy/docker/Dockerfile.core`
+  (Stufe `builder-base`) und `ops/ci/in-builder.sh` definiert. Am einfachsten baut man über die CI
+  (GitHub Actions) oder lokal mit derselben Docker-Toolchain.
+- Ein nativer Build läuft mit CMake und Ninja (Release, statische Module, Tests an).
+  **Pflicht ist `-DALLOW_TURTLE_ADDONS=ON`.** Ohne die Option meldet der Client beim Betreten der Welt
+  „interface corrupt“.
+- Bekannt: Die Nightly mit clang bricht an Boost 1.90 ab (twow-repo#816). Der CI-Build des Freeze-Stands
+  lief durch (Image per Promote-Lauf attestiert).
 
-To build this project follow any MaNGOS/MaNGOS Zero build guide, with the addition of ACE  
+**3. Oder fertiges Image nutzen**
 
-## Database Setup
+- Das v0.1-Image liegt öffentlich in der GitHub Container Registry des Projekts und ist per Digest
+  abrufbar: `mangosd@sha256:3068191891263d8fa671a77e7d6238932b5f73352083a4bef00d3d7b6ffd2994`.
+- `realmd` kommt aus demselben Image. Für einen spielbaren Server braucht man zusätzlich eine
+  realmd-Datenbank in der Compose-Konfiguration.
+- Der 0.1.1-Kandidat hat kein Registry-Image. Er muss über die CI aus `release/0.1.x` neu gebaut werden.
 
-1. Manually import core/sql/create_databases.sql
-2. Manually import all sql scripts in the core/sql/base folder
-3. Run mangosd to automatically import and track updates  
+**4. Clientdaten extrahieren**
 
-This will be streamlined once the core is more up to date
+- Nötig sind `dbc`, `maps`, `vmaps` und `mmaps` aus einem Turtle-WoW-1.18.1-Client (Build 7272).
+- Die Extraktoren (mapextractor, vmapextractor, vmap_assembler, MoveMapGen) baut man aus `core/tools/`.
+  Die mmaps-Erzeugung dauert Stunden.
+- Die Daten gehören nicht in Git (Invariante 5). Sie werden als Datenverzeichnis in den
+  `mangosd`-Container eingebunden.
+- Für den Client wird Client-Patch v3 gebraucht (twow-repo#409, #455). Die Patch-Dateien liegen nicht
+  im Repo und müssen zum verwendeten Client passen.
 
-> **Caveat for this fork:** step 3 relies on the DB auto-updater
-> (`Database.AutoUpdate.Enabled` in mangosd.conf). That works on a database
-> built up through the auto-updater from the start. On a database that was
-> instead restored from a full dump, the `migrations` table won't line up with
-> the files in `core/sql/database_updates/`, and enabling the auto-updater makes it
-> try to replay old migrations until one fails on a duplicate key — the server
-> then refuses to start. If that applies to you, keep it disabled and apply new
-> migration files by hand, recording each one afterwards:
->
-> ```sql
-> -- The hash is the file's real SHA-1, uppercase hex, of its exact bytes:
-> --   sha1sum 20260726112016_world.sql | cut -d' ' -f1 | tr 'a-f' 'A-F'
-> -- This is what AutoUpdater::CalculateFileHash computes, so a later run
-> -- recognises the file as applied instead of re-applying it.
-> INSERT INTO migrations (Name, Hash, AppliedAt)
-> VALUES ('20260726112016_world', '<SHA1-OF-THE-FILE>', NOW());
-> ```
->
-> **Never record the literal string `manual`.** ADR-0024 invariant 3 forbids it and
-> FG-032/FG-033 exist because of it: a `manual` row asserts a file was applied while
-> proving nothing about which bytes, so replay-safety silently stops working. It made
-> 146 world migrations unverifiable once already.
+**5. Konfiguration und Secrets selbst setzen**
 
-## Contributing
+- Eigene `deploy/compose/.env` mit DB-Zugangsdaten anlegen. Sie ist nicht im Repo und gehört nie ins Repo.
+- Spielkonfiguration über `config/` (Profile, z. B. `funserver-test`) rendern lassen.
+- Vor jedem Start prüfen, welche Schlüssel wirklich gelten: maßgeblich ist die gerenderte Konfiguration,
+  Schlüssel für Schlüssel.
+- Für einen Live-Zug mit dem Dungeon-Clear-Startfix (ab 0.1.1) müssen `DungeonClear.Gate.ActiveRunOnly = 0`
+  und `AutoRun = 0` ausdrücklich gesetzt werden. `ProfessionTraining.GrantOnInit` bleibt live auf 0.
 
-**For this fork:** improvements to the core itself are best directed at
-[upstream](https://github.com/Penqle/tortoise-wow) rather than here — this fork
-exists to run a private server and only tracks upstream plus the additions
-listed at the top.
+**6. Datenbank und Migrationen**
 
-Upstream's note follows:
+- Die Welt-DB entsteht aus `core/sql/base` und `core/sql/database_updates`.
+- `make up` startet DB, Migrationen (db-init), `realmd` und `mangosd`. Weitere Ziele: `make smoke`,
+  `make test`, `make down`.
+- Migrationen gehen nur vorwärts und tragen Inhalts-Hashes im Ledger. Eingespielte Dateien bleiben
+  byte-gleich.
+- Weltdaten-Migrationen nur mit Guard, End-State-Prüfung, exaktem Rollback und einem Probelauf auf einer
+  Wegwerf-DB. Vor jeder DDL ein geprüftes Backup (FG-036).
 
-> Contributions are welcome, but I may be slow to review and merge PRs
->
-> See `CONTRIBUTING.md` for ways to get started.
+**7. Erst lesen, dann ändern**
 
+1. diese Datei und `docs/PROJECT-STATUS-v0.1.md`
+2. `AGENTS.md` (Arbeitsregeln für das Repo)
+3. ADR-0024, ADR-0031 und ADR-0041 unter `docs/adr/`
+4. `FOOTGUNS.md` (94 bekannte Fallen)
+5. Manifest twow-repo#586, Roadmap twow-repo#338 und v0.2-Umfang twow-repo#813
 
-[1]: http://git-scm.com/ "Git - Distributed version control system"
-[2]: http://windows.github.com/ "github - windows client"
-[3]: https://dev.mysql.com/downloads/ "MySQL - The world's most popular open source database"
-[4]: https://mariadb.org/download/ "MariaDB - An enhanced, drop-in replacement for MySQL"
-[5]: http://www.dre.vanderbilt.edu/~schmidt/ACE.html "ACE - The ADAPTIVE Communication Environment"
-[6]: http://sourceforge.net/projects/g3d/ "G3D - G3D Innovation Engine"
-[7]: http://zezula.net/en/mpq/stormlib.html "Stormlib - A library for reading data from MPQ archives"
-[8]: http://www.zlib.net/ "Zlib"
-[9]: http://gnuwin32.sourceforge.net/packages/zlib.htm "Zlib for Windows"
-[10]: http://www.bzip.org/ "Bzip2"
-[11]: http://gnuwin32.sourceforge.net/packages/bzip2.htm "Bzip2 for Windows"
-[12]: http://www.openssl.org/ "OpenSSL - The Open Source toolkit for SSL/TLS"
-[13]: http://slproweb.com/products/Win32OpenSSL.html "OpenSSL for Windows"
-[14]: http://www.ubuntu.com/ "Ubuntu - The world's most popular free OS"
-[15]: http://windows.microsoft.com/ "Microsoft Windows"
-[19]: https://github.com/ElunaLuaEngine/Eluna
-[20]: https://github.com/ike3/mangosbot-bots
-[21]: http://github.com/memononen/recastnavigation "Recast - Navigation-mesh Toolset for Games"
+Hinweis: Das README von twow-core ist teilweise veraltet. Es nennt noch „~1000 Bots“ und regelmäßige
+Upstream-Merges (FG-004). Der Upstream-Fork, von dem twow-core stammt, wurde eingestellt.
+
+## Arbeitsweise und Lehren
+
+**Wie gearbeitet wurde.** Der Inhaber steuerte. Die Arbeit verteilten KI-gestützte Arbeitssitzungen
+(„Chats“) nach Zuständigkeit: Leitstand (OB-00), Bot-Verhalten (OB-10), Bot-Befehle und Addon (OB-15),
+Welt und Regeln (OB-20), Plattform und Betrieb (OB-30), Daten und Evidenz (OB-40), Recherche (OB-50),
+Routine-Code und Tests (OB-60), dazu mehrere Fach-Sitzungen für Questen, Berufe, Wegfindung, Gruppen und
+Rotationen. Merges liefen nur über eine einzige Merge-Spur bei grüner CI. Jeder Test und jedes
+Live-Ereignis wurde vorher gebucht (Regel Ä18).
+
+**Abnahmeweg eines Fixes.** Code mit Schalter 0 → eingefrorene PREREG (vorab festgelegte Messregel) →
+Smoke → Crossover-Lauf (AB/BA in derselben Einheit) → RESULT → Default-1-PR-Paar → OK des Inhabers.
+Details in der Langfassung.
+
+**Die wichtigsten Lehren:**
+
+1. **Erreichbarkeit vor Logik.** Bots scheitern an unerreichbaren Zielen, Transporten und Gelände, nicht
+   an Entscheidungen. Schmale Filter und ein Gedächtnis für „unerreichbar“ bringen mehr als breite Pakete.
+   „Stuck“ kommt fast immer aus dem Reisegraphen, nicht aus dem Navmesh.
+2. **Schlüssel müssen nachweislich wirken.** Jeder Hebel braucht eine KEYPROOF-Zeile beim Start und einen
+   Abgleich gegen die gerenderte Konfiguration. Ein Hook vor der Skript-Registrierung hat den Dungeon-Pfad
+   wochenlang stillgelegt, ohne dass es jemand merkte.
+3. **Nur Crossover entscheidet.** Todesraten streuen stark. Paralleles A/B im selben Realm war zu schwach
+   und lieferte Fehlurteile, weil sich Gruppen mischen (FG-094). Tode pro XP oder pro Kampf messen, nicht
+   pro Stunde. Quest-Abgaben aus der DB zählen (FG-092).
+4. **Der Messaufbau kostet mehr Läufe als der Code.** Mitlast, falsches Roster, verschobene Fenster und
+   fehlende Readout-Zeilen machten viele Läufe ungültig. Buchung, Messvertrag und NODATA-Wächter helfen.
+5. **Threads:** nichts Schweres auf den World-Thread, fremde Map-Threads nie direkt anfassen,
+   Schreibvorgänge über eine Op-Queue einreihen.
+6. **Turtle ist nicht Vanilla/TBC.** Vor jedem Fix die Spell- und Questdaten der Turtle-Welt per
+   DB-Abfrage prüfen. Der Basis-Dump hat Lücken.
+7. **Abnahme war der Engpass, nicht der Code.** Ohne feste Testfenster und kurze Freigabewege stapelten
+   sich ungetestete Schalter. Ausführer (z. B. Reset-Jobs) müssen stehen, bevor man Kapazität einplant.
+8. **Prozess mit Augenmaß.** Die strengen Regeln machten Ergebnisse belastbar, kosteten aber oft mehr
+   Zeit als die Messung selbst. Bewährt hätten sich Standard-Vorlagen und fertige Werkzeuge für PREREGs.
+
+## Weiterlesen
+
+- **[`docs/PROJECT-STATUS-v0.1.md`](docs/PROJECT-STATUS-v0.1.md)**: vollständige Liste des Erreichten
+  (live, aktiv ab v0.1, Schalter aus), alle offenen Punkte nach Bereich mit Priorität und nächstem
+  Schritt, ADR-Tabelle, Messmethoden, Lehren aus allen Chats, bekannte Fallen und alles, was nicht mehr
+  umgesetzt wurde.
+- `docs/adr/`: Architekturentscheidungen.
+- `FOOTGUNS.md` und `OPEN-THREADS.md`: Fallen und offene Fäden. OPEN-THREADS ist seit Herbst 2026 nicht
+  mehr gepflegt.
+- GitHub-Issues: twow-repo#586 (v0.1), twow-repo#813 (v0.2), twow-repo#338 (Roadmap), twow-repo#759
+  (Default-0-Schalter).
