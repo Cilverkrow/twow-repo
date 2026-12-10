@@ -3,7 +3,7 @@
 
 > **Private, non-commercial hobby project.** Run privately for its owner and a few friends over a private VPN; no public server, no donations, no paid perks, and money is never taken. The repository contains only our own source, configuration templates and documentation — **no Blizzard or Turtle-WoW client files** (DBC/MPQ/models/textures) and no secrets. World of Warcraft is a trademark of Blizzard Entertainment; this project is not affiliated with Blizzard or Turtle-WoW.
 
-> **Cilverkrow private-server project repository.** This is a source-only, secret-free project view separated from the live workspace. Compiled binaries, game/client data, database state, live configuration, and credentials are intentionally excluded. Start with the [project documentation map](docs/README.md), including current open threads, known footguns, external requirements, repository boundaries, provenance, and architecture decisions.
+> **Cilverkrow private-server project repository.** This is a source-only, secret-free project view separated from the live workspace. Compiled binaries, game/client data, database state, live configuration, and credentials are intentionally excluded. Start with the [project documentation map](README.md), including current open threads, known footguns, external requirements, repository boundaries, provenance, and architecture decisions.
 
 This is an unofficial, community driven, restoration of the 1.18.1 patch of Turtle-WoW, with some additions for solo play.  
 This project is not to be used for profit or to misrepresent itself, or anyone using it, as the original creators  
@@ -21,14 +21,14 @@ strip binaries when it was created, so it shares no ancestry with upstream: ther
 merge base and no merge is possible, at any path. Upstream merges happen in the sibling
 repository `twow-core`, which is a genuine fork. The full chain, the fork point and the
 merge rules are recorded once, in
-[ADR-0026](docs/adr/ADR-0026-project-lineage-and-provenance.md); this README does not
+[ADR-0026](adr/ADR-0026-project-lineage-and-provenance.md); this README does not
 restate them.
 
 **Playerbots are the foundation of this fork, not a side feature.** Upstream still lists
 them as planned; here they are what the server is built around, and running a persistent
 roster of them is what shapes everything else. How large that roster is is an owner
 decision gated on measured tick budget, recorded in
-[ADR-0031](docs/adr/ADR-0031-what-this-project-is-for.md), rather than a headline number
+[ADR-0031](adr/ADR-0031-what-this-project-is-for.md), rather than a headline number
 here. Load like that reaches code paths a few dozen players never touch — stale cached
 pointers, an unsynchronised battleground queue, navmesh tiles unloaded under a running
 query. Most of the fixes below started as something that went wrong in game and was
